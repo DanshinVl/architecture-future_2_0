@@ -1,0 +1,66 @@
+flowchart TB
+    clinic_user["Клинический пользователь<br/>Врач, оператор клиники"]
+    analyst["Бизнес-пользователь<br/>Аналитик, менеджер продукта"]
+    partner["Партнер<br/>Фармацевтика, электроника"]
+
+    subgraph cloud["Облачный контур Будущее 2.0"]
+        portal["Портал самообслуживания данных<br/>Web application<br/>Поиск витрин, запрос отчетов, настройка срезов"]
+        api_gateway["API Gateway<br/>REST/GraphQL<br/>Единая точка доступа к доменным API"]
+        iam["IAM и аудит<br/>SSO, RBAC, журнал доступа"]
+
+        subgraph domains["Доменные сервисы"]
+            clinic_domain["Домен клиник<br/>Сервисы расписаний, счетов, обезличенных событий"]
+            ai_domain["Домен ИИ<br/>Сервисы ML inference и наборов данных"]
+            fintech_domain["Домен финтеха<br/>Сервисы кредитов, платежей, финансовых событий"]
+            partner_domain["Домен партнеров<br/>Сервисы подключения внешних компаний"]
+        end
+
+        data_platform["Платформа данных<br/>Data lakehouse, catalog, quality, lineage"]
+        data_marts["Витрины данных<br/>Клиники, финтех, ИИ, партнеры, финансы"]
+        bi["BI и отчетность<br/>Power BI / cloud BI"]
+        event_bus["Событийная шина<br/>Kafka/Event Hub"]
+        integration["Интеграционный слой<br/>API, CDC, ETL/ELT pipelines"]
+    end
+
+    subgraph legacy["Легаси-контур"]
+        dwh["DWH<br/>Microsoft SQL Server 2008<br/>Исторические корпоративные данные"]
+        powerbuilder["PowerBuilder UI<br/>Операторский интерфейс"]
+        esb["ESB<br/>Apache Camel"]
+    end
+
+    subgraph external["Внешние и смежные системы"]
+        med_equipment["Производители медоборудования"]
+        pharma["Фармацевтические компании"]
+        bank["Банковские и платежные системы"]
+    end
+
+    clinic_user --> portal
+    analyst --> portal
+    partner --> api_gateway
+    clinic_user --> powerbuilder
+
+    portal --> iam
+    portal --> api_gateway
+    portal --> data_marts
+    api_gateway --> clinic_domain
+    api_gateway --> ai_domain
+    api_gateway --> fintech_domain
+    api_gateway --> partner_domain
+
+    clinic_domain --> event_bus
+    ai_domain --> event_bus
+    fintech_domain --> event_bus
+    partner_domain --> event_bus
+    event_bus --> data_platform
+    integration --> data_platform
+    data_platform --> data_marts
+    data_marts --> bi
+    data_marts --> portal
+
+    dwh --> integration
+    esb --> integration
+    powerbuilder --> dwh
+
+    med_equipment --> partner_domain
+    pharma --> partner_domain
+    fintech_domain --> bank
