@@ -1,0 +1,79 @@
+flowchart LR
+    patient["Клиент / пациент"]
+    clinic_operator["Оператор клиники"]
+    business_user["Бизнес-пользователь"]
+    partner["Внешний партнер"]
+    bank["Банк / платежный провайдер"]
+
+    subgraph clinic["Клинический домен"]
+        clinic_system["Клинические сервисы"]
+        anonymizer["Обезличивание медицинских данных"]
+    end
+
+    subgraph ai["Домен ИИ"]
+        ai_dataset["Сервис датасетов ИИ"]
+        ml_service["ML inference service"]
+    end
+
+    subgraph fintech["Финтех-домен"]
+        credit_service["Кредитный сервис"]
+        payment_service["Платежный сервис"]
+    end
+
+    subgraph partner_domain["Домен партнеров"]
+        partner_api["Partner API"]
+        device_events["События медоборудования"]
+    end
+
+    subgraph data["Домен данных и аналитики"]
+        catalog["Каталог данных и политики доступа"]
+        lakehouse["Data lakehouse"]
+        marts["Доменные витрины данных"]
+        portal["Портал самообслуживания"]
+        bi["BI-система"]
+    end
+
+    subgraph identity["Домен идентификации и доступа"]
+        iam["IAM / RBAC / Audit"]
+    end
+
+    subgraph legacy["Легаси-домен"]
+        dwh["DWH SQL Server 2008"]
+        esb["ESB Apache Camel"]
+        powerbuilder["PowerBuilder UI"]
+    end
+
+    patient -->|"Запись, услуги, обращения"| clinic_system
+    clinic_operator -->|"Операционные действия"| powerbuilder
+    powerbuilder -->|"Легаси-операции"| dwh
+
+    clinic_system -->|"Клинические события без медкарт"| anonymizer
+    anonymizer -->|"Обезличенные медданные"| ai_dataset
+    anonymizer -->|"Обезличенные события клиник"| lakehouse
+
+    ai_dataset -->|"Подготовленные признаки"| ml_service
+    ml_service -->|"Результаты моделей"| clinic_system
+    ml_service -->|"AI metrics and predictions"| lakehouse
+
+    clinic_system -->|"Заявка на кредит / счет"| credit_service
+    credit_service -->|"Запрос решения"| bank
+    bank -->|"Решение / статус платежа"| credit_service
+    credit_service -->|"Финансовые события"| lakehouse
+    payment_service -->|"Платежные события"| lakehouse
+
+    partner -->|"Данные партнеров / оборудование"| partner_api
+    partner_api -->|"Партнерские события"| device_events
+    device_events -->|"События оборудования"| lakehouse
+    partner_api -->|"Справочники и договоры обмена"| catalog
+
+    dwh -->|"CDC / исторические данные"| lakehouse
+    esb -->|"Переходные интеграции"| lakehouse
+
+    lakehouse -->|"Проверенные наборы данных"| marts
+    catalog -->|"Метаданные, доступ, lineage"| marts
+    iam -->|"Роли и аудит"| portal
+    iam -->|"Роли и аудит"| bi
+    marts -->|"Витрины и показатели"| portal
+    marts -->|"Аналитические модели"| bi
+    business_user -->|"Запрос отчета / среза"| portal
+    business_user -->|"Дашборды"| bi
